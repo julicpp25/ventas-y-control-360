@@ -5,7 +5,9 @@ import { QuickSaleVoice } from './components/QuickSaleVoice';
 import { RestaurantOrders } from './components/RestaurantOrders';
 import { HistoryAndCash } from './components/HistoryAndCash';
 import { UserSession, QuickSaleRecord, RestaurantOrder } from './types';
-import { Smartphone, Monitor } from 'lucide-react';
+import { Smartphone, Monitor, Cloud, CloudOff } from 'lucide-react';
+import { db, testFirestoreConnection } from './firebase';
+import { collection, addDoc, getDocs, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy } from 'firebase/firestore';
 
 export default function App() {
   const [user, setUser] = useState<UserSession | null>(() => {
@@ -15,45 +17,55 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState<'quick' | 'orders' | 'history'>('quick');
   const [isMobileFrame, setIsMobileFrame] = useState(true);
+  const [isFirestoreConnected, setIsFirestoreConnected] = useState(true);
 
   // Quick Sales state
-  const [quickSales, setQuickSales] = useState<QuickSaleRecord[]>(() => {
-    const saved = localStorage.getItem('vozlocal_quicksales');
-    return saved ? JSON.parse(saved) : [
-      {
-        id: 'qs-1',
-        items: [{ id: 'i1', amount: 45.50, rawText: 'cuarenta y cinco con cincuenta', timestamp: Date.now() - 3600000 }],
-        total: 45.50,
-        timestamp: Date.now() - 3600000,
-        sellerName: 'Administrador',
-        paymentMethod: 'cash',
-      },
-    ];
-  });
-
+  const [quickSales, setQuickSales] = useState<QuickSaleRecord[]>([]);
   // Restaurant Orders state
-  const [orders, setOrders] = useState<RestaurantOrder[]>(() => {
-    const saved = localStorage.getItem('vozlocal_orders');
-    return saved ? JSON.parse(saved) : [
-      {
-        id: 'ord-1',
-        customerName: 'Mesa 3 / Carlos',
-        customerPhone: '+51999888777',
-        source: 'whatsapp',
-        rawMessage: '2 Ceviches 35, 1 Inca Kola 5',
-        items: [
-          { id: 'it-1', quantity: 2, name: 'Ceviche Mixto', price: 17.50, completed: true },
-          { id: 'it-2', quantity: 1, name: 'Inca Kola 1L', price: 5.00, completed: false },
-        ],
-        totalAmount: 40.00,
-        status: 'preparing',
-        paymentStatus: 'fiado',
-        createdAt: Date.now() - 7200000,
-        sellerName: 'Vendedor 1 (Juan)',
-        notes: 'Entregar con extra ají limo',
-      },
-    ];
-  });
+  const [orders, setOrders] = useState<RestaurantOrder[]>([]);
+
+  useEffect(() => {
+    testFirestoreConnection().then(() => {
+      setIsFirestoreConnected(true);
+    }).catch(() => {
+      setIsFirestoreConnected(false);
+    });
+
+    // Real-time listener for quick sales
+    const qSalesQuery = query(collection(db, 'quick_sales'), orderBy('timestamp', 'desc'));
+    const unsubSales = onSnapshot(qSalesQuery, (snapshot) => {
+      const salesList = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      })) as QuickSaleRecord[];
+      setQuickSales(salesList);
+    }, (error) => {
+      console.warn('Firestore quick sales offline/error, falling back to localStorage', error);
+      const saved = localStorage.getItem('vozlocal_quicksales');
+      if (saved) setQuickSales(JSON.parse(saved));
+      setIsFirestoreConnected(false);
+    });
+
+    // Real-time listener for orders
+    const qOrdersQuery = query(collection(db, 'restaurant_orders'), orderBy('timestamp', 'desc'));
+    const unsubOrders = onSnapshot(qOrdersQuery, (snapshot) => {
+      const ordersList = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      })) as RestaurantOrder[];
+      setOrders(ordersList);
+    }, (error) => {
+      console.warn('Firestore orders offline/error, falling back to localStorage', error);
+      const saved = localStorage.getItem('vozlocal_orders');
+      if (saved) setOrders(JSON.parse(saved));
+      setIsFirestoreConnected(false);
+    });
+
+    return () => {
+      unsubSales();
+      unsubOrders();
+    };
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -63,14 +75,6 @@ export default function App() {
     }
   }, [user]);
 
-  useEffect(() => {
-    localStorage.setItem('vozlocal_quicksales', JSON.stringify(quickSales));
-  }, [quickSales]);
-
-  useEffect(() => {
-    localStorage.setItem('vozlocal_orders', JSON.stringify(orders));
-  }, [orders]);
-
   const handleLogin = (role: UserSession['role'], name: string) => {
     setUser({ role, name });
   };
@@ -79,26 +83,54 @@ export default function App() {
     setUser(null);
   };
 
-  const handleSaveQuickSale = (record: QuickSaleRecord) => {
-    setQuickSales((prev) => [record, ...prev]);
+  const handleSaveQuickSale = async (record: QuickSaleRecord) => {
+    try {
+      const { id, ...data } = record;
+      await addDoc(collection(db, 'quick_sales'), data);
+    } catch (e) {
+      console.error('Error saving quick sale to Firestore, saving locally', e);
+      setQuickSales(prev => [record, ...prev]);
+    }
   };
 
-  const handleAddOrder = (newOrder: RestaurantOrder) => {
-    setOrders((prev) => [newOrder, ...prev]);
+  const handleAddOrder = async (newOrder: RestaurantOrder) => {
+    try {
+      const { id, ...data } = newOrder;
+      await addDoc(collection(db, 'restaurant_orders'), data);
+    } catch (e) {
+      console.error('Error adding order to Firestore, saving locally', e);
+      setOrders(prev => [newOrder, ...prev]);
+    }
   };
 
-  const handleUpdateOrder = (updatedOrder: RestaurantOrder) => {
-    setOrders((prev) => prev.map((o) => (o.id === updatedOrder.id ? updatedOrder : o)));
+  const handleUpdateOrder = async (updatedOrder: RestaurantOrder) => {
+    try {
+      const docRef = doc(db, 'restaurant_orders', updatedOrder.id);
+      const { id, ...data } = updatedOrder;
+      await updateDoc(docRef, data as any);
+    } catch (e) {
+      console.error('Error updating order in Firestore', e);
+      setOrders(prev => prev.map(o => o.id === updatedOrder.id ? updatedOrder : o));
+    }
   };
 
-  const handleDeleteOrder = (id: string) => {
-    setOrders((prev) => prev.filter((o) => o.id !== id));
+  const handleDeleteOrder = async (id: string) => {
+    try {
+      await deleteDoc(doc(db, 'restaurant_orders', id));
+    } catch (e) {
+      console.error('Error deleting order from Firestore', e);
+      setOrders(prev => prev.filter(o => o.id !== id));
+    }
   };
 
-  const handleUpdateOrderPayment = (orderId: string, paymentStatus: 'paid' | 'fiado') => {
-    setOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, paymentStatus } : o))
-    );
+  const handleUpdateOrderPayment = async (orderId: string, paymentStatus: 'paid' | 'fiado') => {
+    try {
+      const docRef = doc(db, 'restaurant_orders', orderId);
+      await updateDoc(docRef, { paymentStatus });
+    } catch (e) {
+      console.error('Error updating payment status in Firestore', e);
+      setOrders(prev => prev.map(o => o.id === orderId ? { ...o, paymentStatus } : o));
+    }
   };
 
   if (!user) {
@@ -107,17 +139,25 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans antialiased items-center justify-start py-4">
-      {/* Top Device View Switcher */}
+      {/* Top Device View Switcher & Firestore Status */}
       <div className="w-full max-w-6xl px-4 mb-3 flex items-center justify-between">
-        <div className="text-xs text-slate-400 font-mono">
-          VozLocal POS • {isMobileFrame ? 'Vista de Celular (APK Simulator)' : 'Vista Completa'}
+        <div className="flex items-center gap-2 text-xs text-slate-400 font-mono">
+          {isFirestoreConnected ? (
+            <span className="inline-flex items-center gap-1 text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+              <Cloud className="w-3.5 h-3.5" /> Firestore (Gratuito) Activo
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+              <CloudOff className="w-3.5 h-3.5" /> Modo Local / Offline
+            </span>
+          )}
         </div>
         <button
           onClick={() => setIsMobileFrame(!isMobileFrame)}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition-all cursor-pointer"
         >
           {isMobileFrame ? <Monitor className="w-4 h-4 text-emerald-400" /> : <Smartphone className="w-4 h-4 text-emerald-400" />}
-          {isMobileFrame ? 'Cambiar a Vista Web' : 'Cambiar a Formato Celular'}
+          {isMobileFrame ? 'Vista Web' : 'Formato Celular'}
         </button>
       </div>
 
@@ -129,12 +169,11 @@ export default function App() {
             : 'max-w-6xl flex-1 flex flex-col'
         }`}
       >
-        {/* Mobile Status Bar simulation if mobile frame */}
         {isMobileFrame && (
           <div className="bg-slate-950 px-6 py-2 flex items-center justify-between text-[11px] text-slate-400 font-mono border-b border-slate-800">
-            <span>12:05</span>
+            <span>12:45</span>
             <div className="w-20 h-3 bg-slate-800 rounded-full mx-auto"></div>
-            <span>5G 🔋 98%</span>
+            <span>5G 🔋 100%</span>
           </div>
         )}
 
@@ -169,7 +208,7 @@ export default function App() {
         </main>
 
         <footer className="py-4 text-center text-[11px] text-slate-500 border-t border-slate-900 mt-auto">
-          VozLocal POS • Versión Celular / APK
+          VozLocal POS • Firestore Cloud & APK Ready
         </footer>
       </div>
     </div>

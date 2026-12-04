@@ -1,0 +1,45 @@
+{
+  "entities": {
+    "quick_sales": {
+      "description": "Quick voice sales records",
+      "properties": {
+        "id": { "type": "string" },
+        "total": { "type": "number" },
+        "itemsSummary": { "type": "string", "maxLength": 500 },
+        "paymentMethod": { "type": "string" },
+        "sellerName": { "type": "string", "maxLength": 100 },
+        "timestamp": { "type": "number" }
+      }
+    },
+    "restaurant_orders": {
+      "description": "Store and WhatsApp customer orders",
+      "properties": {
+        "id": { "type": "string" },
+        "customerName": { "type": "string", "maxLength": 150 },
+        "customerPhone": { "type": "string", "maxLength": 50 },
+        "source": { "type": "string" },
+        "itemsJson": { "type": "string", "maxLength": 2000 },
+        "totalAmount": { "type": "number" },
+        "status": { "type": "string" },
+        "paymentStatus": { "type": "string" },
+        "sellerName": { "type": "string", "maxLength": 100 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "timestamp": { "type": "number" }
+      }
+    }
+  },
+  "firestore": {
+    "paths": {
+      "/quick_sales/{saleId}": {
+        "schema": "quick_sales",
+        "read": "true",
+        "write": "true"
+      },
+      "/restaurant_orders/{orderId}": {
+        "schema": "restaurant_orders",
+        "read": "true",
+        "write": "true"
+      }
+    }
+  }
+}

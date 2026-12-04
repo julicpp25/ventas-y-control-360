@@ -141,11 +141,11 @@ export const RestaurantOrders: React.FC<RestaurantOrdersProps> = ({
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold mb-2 border border-emerald-200">
             <UtensilsCrossed className="w-3.5 h-3.5" />
-            Cocina y Comandas
+            Bolsa y Pedidos de Tienda
           </div>
-          <h2 className="text-2xl font-extrabold text-slate-800 tracking-tight">Pedidos de Restaurante & WhatsApp</h2>
+          <h2 className="text-2xl font-extrabold text-slate-800 tracking-tight">Pedidos de Verdulería, Frutería y Abarrotes</h2>
           <p className="text-xs text-slate-500 mt-1">
-            Importe pedidos de WhatsApp o cree manuales, gestione el checklist de alistado y supervise pagos (Pagado o Fiado a fin de semana).
+            Importe listas de WhatsApp o registre pedidos, gestione el checklist de alistado de productos y controle pagos (Contado o Fiado a fin de semana).
           </p>
         </div>
         <button

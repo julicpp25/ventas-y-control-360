@@ -22,7 +22,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, user, o
             <h1 className="font-bold text-lg tracking-tight flex items-center gap-2">
               VozLocal POS <span className="text-xs bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30 font-mono">PRO</span>
             </h1>
-            <p className="text-xs text-slate-400">Voz, Cuenta Rápida y Pedidos de WhatsApp</p>
+            <p className="text-xs text-slate-400">Verdulería, Frutería y Abarrotes • Voz & WhatsApp</p>
           </div>
         </div>
 
