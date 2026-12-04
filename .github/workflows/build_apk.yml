@@ -21,12 +21,11 @@ jobs:
         java-version: '17'
 
     - name: Setup Android SDK
-      uses: android-actions/setup-android@v3
+      uses: android-actions/setup-android@v2
 
     - name: Build Debug APK with Gradle
       run: |
         cd android
-        # Initialize gradle wrapper if needed or build directly
         gradle wrapper --gradle-version 8.5
         ./gradlew assembleDebug --no-daemon
 
