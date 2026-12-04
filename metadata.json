@@ -1,0 +1,6 @@
+{
+  "name": "VozLocal POS y Pedidos",
+  "description": "Sistema POS y gestión de pedidos por voz, cuenta rápida y WhatsApp con control de roles por PIN.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
