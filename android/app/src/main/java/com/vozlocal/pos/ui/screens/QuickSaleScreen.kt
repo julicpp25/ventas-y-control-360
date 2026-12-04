@@ -14,7 +14,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ContextCompat
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -68,7 +67,6 @@ fun QuickSaleScreen(userRole: String, userName: String, onLogout: () -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Voice Banner Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -114,7 +112,6 @@ fun QuickSaleScreen(userRole: String, userName: String, onLogout: () -> Unit) {
                 }
             }
 
-            // Tally list
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -172,7 +169,6 @@ fun QuickSaleScreen(userRole: String, userName: String, onLogout: () -> Unit) {
                 }
             }
 
-            // Bottom Total & Sum Action
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
