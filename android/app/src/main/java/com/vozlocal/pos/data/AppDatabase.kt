@@ -1,21 +1,19 @@
 package com.vozlocal.pos.data
 
 import android.content.Context
-import androidx.room.*
+import android.content.SharedPreferences
 
-@Entity(tableName = "quick_sales")
 data class QuickSaleEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val id: Long = System.currentTimeMillis(),
     val total: Double,
     val itemsSummary: String,
     val paymentMethod: String,
     val sellerName: String,
-    val timestamp: Long
+    val timestamp: Long = System.currentTimeMillis()
 )
 
-@Entity(tableName = "restaurant_orders")
 data class RestaurantOrderEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val id: Long = System.currentTimeMillis(),
     val customerName: String,
     val customerPhone: String,
     val source: String,
@@ -25,51 +23,15 @@ data class RestaurantOrderEntity(
     val paymentStatus: String,
     val sellerName: String,
     val notes: String,
-    val timestamp: Long
+    val timestamp: Long = System.currentTimeMillis()
 )
 
-@Dao
-interface PosDao {
-    @Query("SELECT * FROM quick_sales ORDER BY timestamp DESC")
-    suspend fun getAllQuickSales(): List<QuickSaleEntity>
+class PosRepository(context: Context) {
+    private val prefs: SharedPreferences = context.getSharedPreferences("vozlocal_pos_prefs", Context.MODE_PRIVATE)
 
-    @Insert
-    suspend fun insertQuickSale(sale: QuickSaleEntity)
-
-    @Query("SELECT * FROM restaurant_orders ORDER BY timestamp DESC")
-    suspend fun getAllOrders(): List<RestaurantOrderEntity>
-
-    @Insert
-    suspend fun insertOrder(order: RestaurantOrderEntity): Long
-
-    @Update
-    suspend fun updateOrder(order: RestaurantOrderEntity)
-
-    @Query("UPDATE restaurant_orders SET paymentStatus = :paymentStatus WHERE id = :orderId")
-    suspend fun updateOrderPayment(orderId: Long, paymentStatus: String)
-
-    @Delete
-    suspend fun deleteOrder(order: RestaurantOrderEntity)
-}
-
-@Database(entities = [QuickSaleEntity::class, RestaurantOrderEntity::class], version = 1, exportSchema = false)
-abstract class AppDatabase : RoomDatabase() {
-    abstract fun posDao(): PosDao
-
-    companion object {
-        @Volatile
-        private var INSTANCE: AppDatabase? = null
-
-        fun getDatabase(context: Context): AppDatabase {
-            return INSTANCE ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
-                    context.applicationContext,
-                    AppDatabase::class.java,
-                    "vozlocal_db"
-                ).build()
-                INSTANCE = instance
-                instance
-            }
-        }
+    fun getSalesCount(): Int = prefs.getInt("sales_count", 0)
+    
+    fun incrementSales() {
+        prefs.edit().putInt("sales_count", getSalesCount() + 1).apply()
     }
 }

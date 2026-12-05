@@ -8,7 +8,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,21 +28,22 @@ data class SaleItem(val amount: Double, val rawText: String)
 @Composable
 fun QuickSaleScreen(userRole: String, userName: String, onLogout: () -> Unit) {
     val context = LocalContext.current
-    var items = remember { mutableStateListOf<SaleItem>() }
-    var isListening = remember { mutableStateOf(false) }
-    var transcript = remember { mutableStateOf("Toque el micrófono y diga montos. Diga 'sumar' para cobrar.") }
+    val items = remember { mutableStateListOf<SaleItem>() }
+    val isListening = remember { mutableStateOf(false) }
+    val transcript = remember { mutableStateOf("Toque el micrófono y diga montos. Diga 'sumar' para cobrar.") }
 
-    var tts: TextToSpeech? = remember { null }
+    var tts: TextToSpeech? by remember { mutableStateOf(null) }
     
     DisposableEffect(Unit) {
-        tts = TextToSpeech(context) { status ->
+        val speech = TextToSpeech(context) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 tts?.language = Locale("es", "ES")
             }
         }
+        tts = speech
         onDispose {
-            tts?.stop()
-            tts?.shutdown()
+            speech.stop()
+            speech.shutdown()
         }
     }
 
@@ -49,10 +52,10 @@ fun QuickSaleScreen(userRole: String, userName: String, onLogout: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("VozLocal POS - Cuenta Rápida", fontSize = 16.sp, fontWeight = FontWeight.Bold) },
+                title = { Text("VozLocal POS - $userName", fontSize = 16.sp, fontWeight = FontWeight.Bold) },
                 actions = {
                     IconButton(onClick = onLogout) {
-                        Icon(Icons.Default.ExitToApp, contentDescription = "Salir")
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Cerrar Sesión", tint = Color.White)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF0F172A), titleContentColor = Color.White)
@@ -67,6 +70,7 @@ fun QuickSaleScreen(userRole: String, userName: String, onLogout: () -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Voice Banner Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -103,15 +107,16 @@ fun QuickSaleScreen(userRole: String, userName: String, onLogout: () -> Unit) {
                             .size(60.dp)
                             .background(if (isListening.value) Color(0xFFEF4444) else Color(0xFF10B981), CircleShape)
                     ) {
-                        Icon(
-                            imageVector = if (isListening.value) Icons.Default.Close else Icons.Default.Mic,
-                            contentDescription = "Mic",
-                            tint = Color.White
-                        )
+                        if (isListening.value) {
+                            Icon(Icons.Default.Close, contentDescription = "Detener", tint = Color.White)
+                        } else {
+                            Text("🎤", fontSize = 24.sp)
+                        }
                     }
                 }
             }
 
+            // Tally list
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -160,7 +165,7 @@ fun QuickSaleScreen(userRole: String, userName: String, onLogout: () -> Unit) {
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text("${index + 1}. ${item.rawText}", fontSize = 13.sp, color = Color(0xFF64748B))
-                                        Text("$${String.format("%.2f", item.amount)}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                                        Text("$${String.format(Locale.US, "%.2f", item.amount)}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
                                     }
                                 }
                             }
@@ -169,6 +174,7 @@ fun QuickSaleScreen(userRole: String, userName: String, onLogout: () -> Unit) {
                 }
             }
 
+            // Bottom Total & Sum Action
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -181,7 +187,7 @@ fun QuickSaleScreen(userRole: String, userName: String, onLogout: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("Total a Pagar:", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF64748B))
-                        Text("$${String.format("%.2f", totalSum)}", fontSize = 26.sp, fontWeight = FontWeight.Extrabold, color = Color(0xFF0F172A))
+                        Text("$${String.format(Locale.US, "%.2f", totalSum)}", fontSize = 26.sp, fontWeight = FontWeight.Extrabold, color = Color(0xFF0F172A))
                     }
 
                     Button(
